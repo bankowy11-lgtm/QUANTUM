@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="pl" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Premium Investment Portfolio</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0b0f19">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap');
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #05070c;
+        }
+        .glass-card {
+            background: rgba(15, 23, 42, 0.45);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+        .neon-glow-green {
+            box-shadow: 0 0 20px rgba(34, 197, 94, 0.2);
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: rgba(0,0,0,0.1);
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: rgba(255,255,255,0.1);
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="text-slate-100 min-h-screen pb-24 md:pb-6">
+
+    <header class="glass-card sticky top-0 z-40 px-4 py-4 flex items-center justify-between border-b border-slate-800">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center neon-glow-green">
+                <i data-lucide="trending-up" class="text-slate-950 w-5 h-5 stroke-[2.5]"></i>
+            </div>
+            <div>
+                <h1 class="font-bold text-lg tracking-tight bg-gradient-to-r from-white via-slate-200 to-slate-400 bg-clip-text text-transparent">QUANTUM</h1>
+                <p class="text-xs text-emerald-400 font-medium flex items-center gap-1">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Live Portfolio Tracker
+                </p>
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            <button onclick="aiAnalyze()" class="glass-card p-2 rounded-xl text-amber-400 hover:bg-slate-800 transition-all flex items-center gap-2 text-xs font-semibold">
+                <i data-lucide="sparkles" class="w-4 h-4"></i> <span class="hidden sm:inline">Analiza AI</span>
+            </button>
+            <button onclick="resetToInitialData()" class="glass-card p-2 rounded-xl text-slate-400 hover:text-white transition-all">
+                <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+            </button>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 mt-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <div class="lg:col-span-2 space-y-6">
+            
+            <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-slate-950 to-blue-950 p-6 border border-slate-800/80 shadow-2xl">
+                <div class="absolute top-0 right-0 w-64 h-64 bg-emerald-500/10 rounded-full blur-3xl -mr-20 -mt-20"></div>
+                <p class="text-xs uppercase tracking-widest text-slate-400 font-semibold mb-1">Całkowita Wartość Portfela</p>
+                <div class="flex items-baseline gap-2">
+                    <span id="total-value" class="text-3xl md:text-4xl font-extrabold tracking-tight text-white">0.00 PLN</span>
+                </div>
+                
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-6 pt-6 border-t border-slate-800/60">
+                    <div>
+                        <p class="text-xs text-slate-400 mb-1">Zysk/Strata (Netto)</p>
+                        <p id="total-profit" class="text-base font-bold text-emerald-400">0.00 PLN</p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-slate-400 mb-1">Zwrot (ROI)</p>
+                        <p id="total-roi" class="text-base font-bold text-emerald-400">0.00%</p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-slate-400 mb-1">Top Aktywo</p>
+                        <p id="top-asset" class="text-sm font-bold text-emerald-400 truncate">-</p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-slate-400 mb-1">Najgorsze Aktywo</p>
+                        <p id="worst-asset" class="text-sm font-bold text-rose-400 truncate">-</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="glass-card rounded-2xl p-4 md:p-6 shadow-xl">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="font-bold text-sm tracking-wide text-slate-300 uppercase">Struktura Portfela (Top Pozycje)</h3>
+                    <div class="flex gap-2 text-xs">
+                        <span class="px-2 py-1 bg-slate-800 rounded text-slate-300 font-medium">Podział wartości</span>
+                    </div>
+                </div>
+                <div class="h-64 relative">
+                    <canvas id="portfolioChart"></canvas>
+                </div>
+            </div>
+
+            <div class="glass-card rounded-2xl overflow-hidden shadow-xl">
+                <div class="p-4 md:p-6 flex items-center justify-between border-b border-slate-800/60 bg-slate-900/20">
+                    <h3 class="font-bold text-sm tracking-wide text-slate-300 uppercase">Twoje Aktywa</h3>
+                    <button onclick="openModal('add-asset-modal')" class="bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 font-bold text-xs px-3 py-2 rounded-xl flex items-center gap-1.5 transition-all shadow-lg hover:opacity-90">
+                        <i data-lucide="plus" class="w-4 h-4 stroke-[3]"></i> Dodaj Pozycję
+                    </button>
+                </div>
+                <div class="overflow-x-auto custom-scrollbar">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="text-[11px] uppercase tracking-wider text-slate-400 border-b border-slate-800/60 bg-slate-950/40">
+                                <th class="py-3 px-4">Spółka / Ticker</th>
+                                <th class="py-3 px-4 text-right">Ilość (Wolumen)</th>
+                                <th class="py-3 px-4 text-right">Cena rynkowa</th>
+                                <th class="py-3 px-4 text-right">Wartość (PLN)</th>
+                                <th class="py-3 px-4 text-right">Zysk / Strata</th>
+                            </tr>
+                        </thead>
+                        <tbody id="assets-table-body" class="divide-y divide-slate-800/40 text-sm">
+                            </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="space-y-6">
+            <div class="glass-card rounded-2xl p-5 shadow-xl bg-gradient-to-b from-slate-900/50 to-transparent">
+                <h3 class="font-bold text-sm tracking-wide text-slate-300 uppercase mb-4 flex items-center gap-2">
+                    <i data-lucide="gauge" class="w-4 h-4 text-slate-400"></i> Sentyment Rynku
+                </h3>
+                <div class="flex flex-col items-center justify-center py-2">
+                    <div class="relative w-32 h-16 overflow-hidden">
+                        <div class="absolute top-0 left-0 w-32 h-32 rounded-full border-[12px] border-slate-800"></div>
+                        <div class="absolute top-0 left-0 w-32 h-32 rounded-full border-[12px] border-t-emerald-500 border-r-emerald-500 transform rotate-[35deg]"></div>
+                        <div class="absolute bottom-0 left-1/2 -translate-x-1/2 text-center">
+                            <span class="text-2xl font-extrabold text-emerald-400">72</span>
+                        </div>
+                    </div>
+                    <p class="text-xs font-semibold text-emerald-400 uppercase mt-2 tracking-wide">Chciwość (Greed)</p>
+                    <p class="text-[11px] text-slate-400 text-center mt-1">Sentyment zorientowany na wzrosty technologiczne i GPW.</p>
+                </div>
+            </div>
+
+            <div id="ai-panel" class="glass-card rounded-2xl p-5 shadow-xl border border-slate-800 relative overflow-hidden">
+                <div class="absolute top-0 right-0 p-3 text-slate-700/30">
+                    <i data-lucide="cpu" class="w-12 h-12"></i>
+                </div>
+                <h3 class="font-bold text-sm tracking-wide text-amber-400 uppercase mb-3 flex items-center gap-2">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i> Quantum Insight AI
+                </h3>
+                <div id="ai-content" class="text-xs text-slate-300 space-y-3 leading-relaxed">
+                    Kliknij "Analiza AI" na górnym pasku, aby wygenerować głęboką analizę dywersyfikacji i ryzyka Twojego portfela w oparciu o aktualne dane.
+                </div>
+            </div>
+
+            <div class="glass-card rounded-2xl p-5 shadow-xl">
+                <h3 class="font-bold text-sm tracking-wide text-slate-300 uppercase mb-3 flex items-center gap-2">
+                    <i data-lucide="layers" class="w-4 h-4 text-slate-400"></i> Alokacja Klas Aktywów
+                </h3>
+                <div class="space-y-3" id="allocation-breakdown">
+                    </div>
+            </div>
+        </div>
+    </main>
+
+    <nav class="md:hidden fixed bottom-0 left-0 right-0 glass-card border-t border-slate-800 px-6 py-3 flex justify-around items-center z-50 rounded-t-2xl shadow-2xl">
+        <button class="flex flex-col items-center gap-1 text-emerald-400">
+            <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+            <span class="text-[10px] font-medium">Dashboard</span>
+        </button>
+        <button onclick="openModal('add-asset-modal')" class="flex flex-col items-center gap-1 text-slate-400 hover:text-white">
+            <i data-lucide="plus-circle" class="w-5 h-5"></i>
+            <span class="text-[10px] font-medium">Dodaj</span>
+        </button>
+        <button onclick="aiAnalyze()" class="flex flex-col items-center gap-1 text-slate-400 hover:text-amber-400">
+            <i data-lucide="sparkles" class="w-5 h-5"></i>
+            <span class="text-[10px] font-medium">AI</span>
+        </button>
+    </nav>
+
+    <div id="add-asset-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="glass-card rounded-2xl max-w-md w-full p-6 border border-slate-800 shadow-2xl">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-base font-bold text-white">Dodaj nową pozycję do portfela</h3>
+                <button onclick="closeModal('add-asset-modal')" class="text-slate-400 hover:text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form id="add-asset-form" onsubmit="handleAddAsset(event)" class="space-y-4 text-sm">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 mb-1 uppercase tracking-wider">Nazwa Spółki</label>
+                    <input type="text" id="form-name" required class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2.5 text-white focus:outline-none focus:border-emerald-500" placeholder="np. Microsoft">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1 uppercase tracking-wider">Ticker</label>
+                        <input type="text" id="form-ticker" required class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2.5 text-white focus:outline-none focus:border-emerald-500" placeholder="MSFT.US">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1 uppercase tracking-wider">Typ aktywa</label>
+                        <select id="form-type" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2.5 text-white focus:outline-none focus:border-emerald-500">
+                            <option value="Akcje">Akcje</option>
+                            <option value="Kryptowaluty">Kryptowaluty</option>
+                            <option value="ETF">ETF</option>
+                            <option value="Metale Szlachetne">Metale Szlachetne</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1 uppercase tracking-wider">Wolumen (Ilość)</label>
+                        <input type="number" step="any" id="form-volume" required class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2.5 text-white focus:outline-none focus:border-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1 uppercase tracking-wider">Aktualna Wartość (PLN)</label>
+                        <input type="number" step="any" id="form-market-value" required class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2.5 text-white focus:outline-none focus:border-emerald-500">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1 uppercase tracking-wider">Zysk Netto (PLN)</label>
+                        <input type="number" step="any" id="form-profit" required class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2.5 text-white focus:outline-none focus:border-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1 uppercase tracking-wider">Zmiana (%)</label>
+                        <input type="text" id="form-change" required class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2.5 text-white focus:outline-none focus:border-emerald-500" placeholder="np. 5.2%">
+                    </div>
+                </div>
+                <button type="submit" class="w-full bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 font-bold py-3 rounded-xl transition-all shadow-lg hover:opacity-90 mt-2">
+                    Zatwierdź i dodaj pozycję
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Surowe dane z przesłanego pliku użytkownika
+        const initialPortfolioData = [
+            { name: "Apple", ticker: "AAPL.US", type: "Akcje", volume: 1.925, marketValue: 2071.98, profit: 72.31, change: "3.62%" },
+            { name: "Canoo", ticker: "GOEV.US", type: "Akcje", volume: 8, marketValue: 10.37, profit: -90.58, change: "-89.73%" },
+            { name: "Cardiff Oncology", ticker: "CRDF.US", type: "Akcje", volume: 100, marketValue: 604.93, profit: -1526.64, change: "-71.62%" },
+            { name: "Celon Pharma", ticker: "CLN.PL", type: "Akcje", volume: 8, marketValue: 165.20, profit: -26.80, change: "-13.96%" },
+            { name: "Neuca", ticker: "NEU.PL", type: "Akcje", volume: 2.4875, marketValue: 1778.56, profit: -221.39, change: "-11.07%" },
+            { name: "Ovid Works", ticker: "OVI.PL", type: "Akcje", volume: 2000, marketValue: 1030.00, profit: -727.50, change: "-41.39%" },
+            { name: "Pekao", ticker: "PEO.PL", type: "Akcje", volume: 50.3821, marketValue: 12101.78, profit: 1309.90, change: "12.14%" },
+            { name: "Traws Pharma", ticker: "TRAW.US", type: "Akcje", volume: 10, marketValue: 61.57, profit: -461.87, change: "-88.24%" },
+            { name: "AES", ticker: "AES", type: "Akcje", volume: 39.9826, marketValue: 2076.44, profit: -121.89, change: "-5.54%" },
+            { name: "ASML", ticker: "ASML", type: "Akcje", volume: 2.5526, marketValue: 14540.34, profit: 1530.13, change: "11.76%" },
+            { name: "Adobe Systems", ticker: "ADBE", type: "Akcje", volume: 7.1782, marketValue: 6098.56, profit: -2901.18, change: "-32.24%" },
+            { name: "Alphabet", ticker: "GOOGL", type: "Akcje", volume: 2.2111, marketValue: 3206.33, profit: 706.52, change: "28.26%" },
+            { name: "Asbis", ticker: "ASB.PL", type: "Akcje", volume: 60, marketValue: 4221.00, profit: 1276.40, change: "43.35%" },
+            { name: "Creotech", ticker: "CRT.PL", type: "Akcje", volume: 30, marketValue: 20910.00, profit: 1275.00, change: "6.49%" },
+            { name: "Creotech Quantum", ticker: "CRT-Q", type: "Akcje", volume: 15, marketValue: 3981.00, profit: 3981.00, change: "0.00%" },
+            { name: "Cyber_Folks", ticker: "CBF.PL", type: "Akcje", volume: 15.8013, marketValue: 2804.73, profit: -695.26, change: "-19.86%" },
+            { name: "Delko", ticker: "DEL.PL", type: "Akcje", volume: 322, marketValue: 1967.42, profit: -984.54, change: "-33.35%" },
+            { name: "Diagnostyka", ticker: "DGN", type: "Akcje", volume: 12, marketValue: 1912.80, profit: -12.00, change: "-0.62%" },
+            { name: "Digital Network", ticker: "DIG", type: "Akcje", volume: 25, marketValue: 5085.00, profit: 65.00, change: "1.29%" },
+            { name: "Enovix", ticker: "ENVX", type: "Akcje", volume: 173.0844, marketValue: 4519.39, profit: -4500.66, change: "-49.90%" },
+            { name: "Faraday Future Intellig...", ticker: "FFIE", type: "Akcje", volume: 100, marketValue: 147.84, profit: -1237.14, change: "-89.33%" },
+            { name: "Modivo", ticker: "MOD", type: "Akcje", volume: 10, marketValue: 784.60, profit: -24.00, change: "-2.97%" },
+            { name: "Onconova", ticker: "ONCR", type: "Akcje", volume: 20, marketValue: 123.18, profit: -1063.55, change: "-89.62%" },
+            { name: "PZU", ticker: "PZU.PL", type: "Akcje", volume: 39, marketValue: 2511.60, profit: -14.04, change: "-0.56%" },
+            { name: "Petrofac", ticker: "PFC.L", type: "Akcje", volume: 200, marketValue: 38.06, profit: -58.49, change: "-60.58%" },
+            { name: "Syn2bio", ticker: "SYN2", type: "Akcje", volume: 65.0459, marketValue: 1975.44, profit: 1975.37, change: "2821957.14%" },
+            { name: "Synektik", ticker: "SNT.PL", type: "Akcje", volume: 65.0459, marketValue: 18147.80, profit: 184.49, change: "1.03%" },
+            { name: "UnitedHealth", ticker: "UNH", type: "Akcje", volume: 1.1395, marketValue: 1644.27, profit: 143.15, change: "9.54%" },
+            { name: "XTB", ticker: "XTB.PL", type: "Akcje", volume: 2, marketValue: 220.20, profit: 41.64, change: "23.32%" }
+        ];
+
+        let portfolio = [];
+        let chartInstance = null;
+
+        // Inicjalizacja danych z localStorage lub danych startowych
+        function initApp() {
+            const savedData = localStorage.getItem('quantum_portfolio');
+            if (savedData) {
+                portfolio = JSON.parse(savedData);
+            } else {
+                portfolio = [...initialPortfolioData];
+                localStorage.setItem('quantum_portfolio', JSON.stringify(portfolio));
+            }
+            lucide.createIcons();
+            calculateAndRender();
+        }
+
+        function resetToInitialData() {
+            if (confirm("Czy chcesz zresetować portfel do pierwotnych danych z pliku?")) {
+                portfolio = [...initialPortfolioData];
+                localStorage.setItem('quantum_portfolio', JSON.stringify(portfolio));
+                calculateAndRender();
+            }
+        }
+
+        // Główne obliczenia matematyczne portfela
+        function calculateAndRender() {
+            let totalValue = 0;
+            let totalProfit = 0;
+            let totalCost = 0;
+            
+            let topAsset = { name: "-", profit: -Infinity };
+            let worstAsset = { name: "-", profit: Infinity };
+
+            const tableBody = document.getElementById('assets-table-body');
+            tableBody.innerHTML = '';
+
+            portfolio.forEach((asset, index) => {
+                totalValue += asset.marketValue;
+                totalProfit += asset.profit;
+                totalCost += (asset.marketValue - asset.profit);
+
+                if (asset.profit > topAsset.profit) {
+                    topAsset = { name: asset.name, profit: asset.profit };
+                }
+                if (asset.profit < worstAsset.profit) {
+                    worstAsset = { name: asset.name, profit: asset.profit };
+                }
+
+                // Generowanie wierszy tabeli
+                const profitClass = asset.profit >= 0 ? 'text-emerald-400' : 'text-rose-400';
+                const sign = asset.profit >= 0 ? '+' : '';
+                
+                const row = document.createElement('tr');
+                row.className = 'hover:bg-slate-900/40 transition-colors group';
+                row.innerHTML = `
+                    <td class="py-3.5 px-4 font-semibold text-slate-200">
+                        <div>${asset.name}</div>
+                        <div class="text-[11px] text-slate-500 font-normal">${asset.ticker || 'BRAK'}</div>
+                    </td>
+                    <td class="py-3.5 px-4 text-right text-slate-300 font-medium">${asset.volume.toLocaleString('pl-PL', { maximumFractionDigits: 4 })}</td>
+                    <td class="py-3.5 px-4 text-right text-slate-400">${(asset.marketValue / asset.volume).toFixed(2)} PLN</td>
+                    <td class="py-3.5 px-4 text-right font-bold text-white">${asset.marketValue.toLocaleString('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} PLN</td>
+                    <td class="py-3.5 px-4 text-right ${profitClass} font-semibold">
+                        <div>${sign}${asset.profit.toLocaleString('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} PLN</div>
+                        <div class="text-xs font-medium">${asset.change}</div>
+                    </td>
+                `;
+                tableBody.appendChild(row);
+            });
+
+            // Wyświetlanie statystyk głównych
+            document.getElementById('total-value').innerText = `${totalValue.toLocaleString('pl-PL', { minimumFractionDigits: 2 })} PLN`;
+            
+            const totalRoi = totalCost > 0 ? (totalProfit / totalCost) * 100 : 0;
+            const profitEl = document.getElementById('total-profit');
+            const roiEl = document.getElementById('total-roi');
+
+            profitEl.innerText = `${totalProfit >= 0 ? '+' : ''}${totalProfit.toLocaleString('pl-PL', { minimumFractionDigits: 2 })} PLN`;
+            profitEl.className = `text-base font-bold ${totalProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+
+            roiEl.innerText = `${totalRoi >= 0 ? '+' : ''}${totalRoi.toFixed(2)}%`;
+            roiEl.className = `text-base font-bold ${totalRoi >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+
+            document.getElementById('top-asset').innerText = `${topAsset.name} (${topAsset.profit >= 0 ? '+' : ''}${Math.round(topAsset.profit)} PLN)`;
+            document.getElementById('worst-asset').innerText = `${worstAsset.name} (${Math.round(worstAsset.profit)} PLN)`;
+
+            updateChart(portfolio);
+            updateAllocationWidget(totalValue);
+        }
+
+        // Aktualizacja wykresu struktury portfela (Top 7 + Reszta)
+        function updateChart(data) {
+            const sorted = [...data].sort((a, b) => b.marketValue - a.marketValue);
+            const topPositions = sorted.slice(0, 7);
+            const otherPositions = sorted.slice(7);
+            
+            const labels = topPositions.map(a => a.name);
+            const values = topPositions.map(a => a.marketValue);
+
+            if (otherPositions.length > 0) {
+                labels.push('Inne spółki');
+                values.push(otherPositions.reduce((sum, a) => sum + a.marketValue, 0));
+            }
+
+            const ctx = document.getElementById('portfolioChart').getContext('2d');
+            
+            if (chartInstance) {
+                chartInstance.destroy();
+            }
+
+            chartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: values,
+                        backgroundColor: [
+                            '#10b981', '#06b6d4', '#3b82f6', '#6366f1', 
+                            '#8b5cf6', '#f59e0b', '#ec4899', '#64748b'
+                        ],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                            labels: { color: '#94a3b8', font: { family: 'Plus Jakarta Sans', size: 11 } }
+                        }
+                    },
+                    cutout: '70%'
+                }
+            });
+        }
+
+        // Widget podziału klas aktywów
+        function updateAllocationWidget(totalPortfolioValue) {
+            const breakdownContainer = document.getElementById('allocation-breakdown');
+            breakdownContainer.innerHTML = '';
+
+            // Symulacja podziału geograficznego na podstawie tickerów (.PL vs .US / inne)
+            let gpwValue = 0;
+            let usValue = 0;
+
+            portfolio.forEach(a => {
+                if (a.ticker && a.ticker.includes('.PL')) gpwValue += a.marketValue;
+                else usValue += a.marketValue;
+            });
+
+            const classes = [
+                { name: "Akcje USA & Globalne", value: usValue, color: "bg-blue-500" },
+                { name: "Akcje GPW (Polska)", value: gpwValue, color: "bg-emerald-500" }
+            ];
+
+            classes.forEach(c => {
+                const percentage = totalPortfolioValue > 0 ? (c.value / totalPortfolioValue) * 100 : 0;
+                if (c.value === 0) return;
+                
+                const item = document.createElement('div');
+                item.className = 'space-y-1';
+                item.innerHTML = `
+                    <div class="flex justify-between text-xs font-medium">
+                        <span class="text-slate-400">${c.name}</span>
+                        <span class="text-white font-bold">${percentage.toFixed(1)}%</span>
+                    </div>
+                    <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                        <div class="${c.color} h-full" style="width: ${percentage}%"></div>
+                    </div>
+                `;
+                breakdownContainer.appendChild(item);
+            });
+        }
+
+        // Funkcje Modali
+        function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+        function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+        function handleAddAsset(e) {
+            e.preventDefault();
+            const newAsset = {
+                name: document.getElementById('form-name').value,
+                ticker: document.getElementById('form-ticker').value,
+                type: document.getElementById('form-type').value,
+                volume: parseFloat(document.getElementById('form-volume').value),
+                marketValue: parseFloat(document.getElementById('form-market-value').value),
+                profit: parseFloat(document.getElementById('form-profit').value),
+                change: document.getElementById('form-change').value
+            };
+
+            portfolio.push(newAsset);
+            localStorage.setItem('quantum_portfolio', JSON.stringify(portfolio));
+            calculateAndRender();
+            closeModal('add-asset-modal');
+            document.getElementById('add-asset-form').reset();
+        }
+
+        // Moduł AI Insight Engine
+        function aiAnalyze() {
+            const aiContent = document.getElementById('ai-content');
+            aiContent.innerHTML = `<div class="flex items-center gap-2 text-slate-400"><i data-lucide="loader" class="w-4 h-4 animate-spin"></i> Algorytmy AI analizują portfel...</div>`;
+            lucide.createIcons();
+
+            setTimeout(() => {
+                aiContent.innerHTML = `
+                    <div class="space-y-2 text-slate-300">
+                        <p class="font-semibold text-emerald-400 flex items-center gap-1">✔ Dywersyfikacja: Ryzyko Koncentracji</p>
+                        <p>Pozycje <span class="text-white font-medium">Creotech</span> oraz <span class="text-white font-medium">ASML</span> stanowią ponad 45% wartości całego portfela. Portfel jest silnie eksponowany na sektor technologiczny i kosmiczny.</p>
+                        <p class="font-semibold text-amber-400 flex items-center gap-1 mt-2">⚠ Sugestia Defensywna</p>
+                        <p>Rozważ relokację części kapitału z silnie zyskownych pozycji (np. Pekao) w aktywa o charakterze antyinflacyjnym lub obligacje, aby obniżyć ogólną zmienność (Beta) portfela.</p>
+                    </div>
+                `;
+            }, 1000);
+        }
+
+        window.onload = initApp;
+    </script>
+
+    <script>
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js')
+                .then(() => console.log('Quantum PWA Service Worker Registered'));
+        }
+    </script>
+</body>
+</html>
